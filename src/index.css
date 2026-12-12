@@ -1,0 +1,170 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: Montserrat, Inter, system-ui, sans-serif;
+}
+
+:root {
+  --v3-gutter: 1.25rem;
+  --v3-slide-ms: 8000ms;
+  color-scheme: dark;
+}
+@media (min-width: 768px) {
+  :root {
+    --v3-gutter: 3.5rem;
+  }
+}
+
+html,
+body {
+  background: #0b0d12;
+}
+
+.v3-root {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.v3-display {
+  font-family: var(--font-display);
+}
+.v3-gutter {
+  padding-inline: var(--v3-gutter);
+}
+.v3-scroll {
+  scrollbar-width: none;
+}
+.v3-scroll::-webkit-scrollbar,
+.v3-hscroll::-webkit-scrollbar {
+  display: none;
+}
+.v3-hscroll {
+  scrollbar-width: none;
+  scroll-padding-inline: var(--v3-gutter);
+}
+
+/* Top 10 hollow ranks */
+.v3-rank {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(7.5rem, 15vw, 14rem);
+  line-height: 0.78;
+  letter-spacing: -0.07em;
+  color: transparent;
+  -webkit-text-stroke: 3px rgba(255, 255, 255, 0.32);
+  user-select: none;
+}
+
+/* Hero image masks */
+.v3-hero-mask {
+  mask-image: linear-gradient(0deg, transparent 0, rgba(0, 0, 0, 0.6) 22%, #000 55%);
+}
+@media (min-width: 768px) {
+  .v3-hero-mask {
+    mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.55) 22%, #000 48%),
+      linear-gradient(0deg, transparent 0, rgba(0, 0, 0, 0.6) 22%, #000 55%);
+    mask-composite: intersect;
+  }
+}
+
+/* Nav active pill */
+.v3-navpill {
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 16px 1px rgba(255, 255, 255, 0.18);
+}
+
+/* Carousel dot progress */
+@keyframes v3-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.v3-dot-fill {
+  transform-origin: left;
+  animation: v3-fill var(--v3-slide-ms) linear forwards;
+}
+
+/* Ambient blobs */
+.v3-blobs span {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.75;
+  transition: background-color 1.6s ease;
+}
+@keyframes v3-drift-a {
+  0%, 100% { transform: translate(-20%, -20%) scale(1); }
+  50% { transform: translate(15%, 10%) scale(1.15); }
+}
+@keyframes v3-drift-b {
+  0%, 100% { transform: translate(40%, 30%) scale(1.1); }
+  50% { transform: translate(-5%, 45%) scale(0.95); }
+}
+@keyframes v3-drift-c {
+  0%, 100% { transform: translate(60%, -30%) scale(0.9); }
+  50% { transform: translate(30%, 5%) scale(1.2); }
+}
+.v3-blobs span:nth-child(1) { animation: v3-drift-a 32s ease-in-out infinite; }
+.v3-blobs span:nth-child(2) { animation: v3-drift-b 40s ease-in-out infinite; }
+.v3-blobs span:nth-child(3) { animation: v3-drift-c 28s ease-in-out infinite; }
+
+/* Cascade entrance */
+@keyframes v3-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.v3-cascade > * {
+  animation: v3-up 0.5s ease both;
+}
+
+@keyframes v3-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.v3-fade { animation: v3-fade 0.7s ease both; }
+
+/* Reduce motion (system or user setting) */
+@media (prefers-reduced-motion: reduce) {
+  .v3-blobs span, .v3-cascade > *, .v3-fade, .v3-dot-fill { animation: none !important; }
+}
+.v3-rm .v3-blobs span,
+.v3-rm .v3-cascade > *,
+.v3-rm .v3-fade { animation: none !important; }
+
+/* Native dialog (trailer modal) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* FAQ accordion */
+.v3-faq summary {
+  list-style: none;
+  cursor: pointer;
+}
+.v3-faq summary::-webkit-details-marker { display: none; }
+.v3-faq summary .chev { transition: rotate 0.2s; }
+.v3-faq details[open] summary .chev { rotate: 180deg; }
+.v3-faq details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.v3-faq details:not([open])::details-content { block-size: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .v3-faq details::details-content {
+    transition: block-size 0.3s ease-in-out, content-visibility 0.3s allow-discrete;
+  }
+}
+
+/* Popover menus */
+[popover] {
+  margin: 0;
+  inset: auto;
+}
