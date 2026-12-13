@@ -7,11 +7,14 @@ import { actions, toItem } from '../lib/store';
 import { track } from '../lib/analytics';
 
 interface Video { key: string; site: string; type: string; name: string }
+interface Source { key: string; type: string; name: string; url: string }
 interface D extends Media { videos: { results: Video[] }; number_of_seasons?: number; seasons?: { season_number: number; episode_count: number }[] }
 
+const PLAYER_THEME = 'fcd34d';
+
 /**
- * Player chrome. Sources are the title's official YouTube trailers/teasers/clips
- * from TMDB – no third-party stream hosts are wired in.
+ * Player chrome. Primary source is CinemaOS themed to BoredFlix's amber accent,
+ * with TMDB official YouTube trailers/teasers/clips as additional server options.
  */
 export default function Watch({ type }: { type: MediaType }) {
   const { id = '', season = '1', episode = '1' } = useParams();
@@ -23,11 +26,37 @@ export default function Watch({ type }: { type: MediaType }) {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const sources = useMemo(() => {
+  const sources = useMemo<Source[]>(() => {
+    const list: Source[] = [];
+    if (id) {
+      const url =
+        type === 'movie'
+          ? `https://cinemaos.tech/player/${id}?theme=${PLAYER_THEME}`
+          : `https://cinemaos.tech/player/${id}/${s}/${e}?theme=${PLAYER_THEME}`;
+      list.push({
+        key: `cinemaos-${type}-${id}-${s}-${e}`,
+        type: 'Server',
+        name: 'CinemaOS',
+        url,
+      });
+    }
     const vids = (d?.videos.results ?? []).filter((v) => v.site === 'YouTube');
     const rank = (v: Video) => ['Trailer', 'Teaser', 'Clip', 'Featurette'].indexOf(v.type);
-    return vids.sort((a, b) => (rank(a) === -1 ? 9 : rank(a)) - (rank(b) === -1 ? 9 : rank(b))).slice(0, 8);
-  }, [d]);
+    const ytSources = vids
+      .sort((a, b) => (rank(a) === -1 ? 9 : rank(a)) - (rank(b) === -1 ? 9 : rank(b)))
+      .slice(0, 8)
+      .map((v) => ({
+        key: v.key,
+        type: v.type,
+        name: v.name,
+        url: `https://www.youtube-nocookie.com/embed/${v.key}?autoplay=1&rel=0&modestbranding=1`,
+      }));
+    return [...list, ...ytSources];
+  }, [d, type, id, s, e]);
+
+  useEffect(() => {
+    setSrcIdx(0);
+  }, [type, id, s, e]);
 
   useEffect(() => {
     if (!d) return;
@@ -62,12 +91,12 @@ export default function Watch({ type }: { type: MediaType }) {
 
       {src ? (
         <iframe
-          key={src.key}
-          title={`${title} – ${src.name}`}
-          src={`https://www.youtube-nocookie.com/embed/${src.key}?autoplay=1&rel=0&modestbranding=1`}
+          key={src.url}
+          title={title ? `${title} – ${src.name}` : src.name}
+          src={src.url}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
-          className="absolute inset-0 h-full w-full"
+          className="absolute inset-0 h-full w-full border-0"
         />
       ) : (
         <div className="absolute inset-0 grid place-items-center">
