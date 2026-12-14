@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Bookmark, Clapperboard, Clock, Eye, Play, Tv, X } from 'lucide-react';
 import { img, slugify, watchHref } from '../lib/tmdb';
 import { actions, useStore, type ProgressItem, type SavedItem } from '../lib/store';
+import { getBrand } from '../lib/brand';
+import { useSeo } from '../lib/seo';
 import { GRID } from '../components/Catalog';
 import { Scroller, SectionHeader } from '../components/Rows';
 
@@ -15,6 +17,13 @@ const EMPTY: Record<Tab, { icon: typeof Clock; title: string; body: string }> = 
 };
 
 export default function Library() {
+  const brand = getBrand();
+  useSeo({
+    title: `My List – ${brand.name}`,
+    description: `Manage your continue watching queue, saved watchlist, and watched history on ${brand.name}.`,
+    path: '/library',
+    robots: 'noindex, nofollow',
+  });
   const [tab, setTab] = useState<Tab>('continue');
   const list: SavedItem[] = useStore((s) => (tab === 'continue' ? s.progress : tab === 'saved' ? s.saved : s.watched));
   const E = EMPTY[tab];

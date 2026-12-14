@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Search as SearchIcon, X } from 'lucide-react';
 import { tmdb, type Media, type Paged } from '../lib/tmdb';
 import { setPalette, useAsync, useDebounced } from '../lib/hooks';
+import { getBrand } from '../lib/brand';
+import { useSeo } from '../lib/seo';
 import { PosterRow } from '../components/Rows';
 import { GRID } from '../components/Catalog';
 import PosterCard from '../components/PosterCard';
@@ -12,6 +14,14 @@ export default function Search() {
   const q = params.get('q') ?? '';
   const dq = useDebounced(q.trim(), 300);
   const input = useRef<HTMLInputElement>(null);
+  const brand = getBrand();
+
+  useSeo({
+    title: dq ? `Search "${dq}" – ${brand.name}` : `Search Movies & TV Shows – ${brand.name}`,
+    description: `Search thousands of movies, TV shows, and series instantly on ${brand.name}.`,
+    path: '/search',
+    robots: dq ? 'noindex, follow' : 'index, follow',
+  });
 
   useEffect(() => setPalette(['#5a3a08', '#3a2405', '#4a2e06']), []);
 

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { SERVICES, type MediaType } from '../lib/tmdb';
 import { setPalette } from '../lib/hooks';
+import { getBrand } from '../lib/brand';
+import { useSeo } from '../lib/seo';
 import { DEFAULT_FILTERS, DiscoverGrid, FilterBar, type Filters } from '../components/Catalog';
 import { ServiceTile, useServiceLogos } from '../components/ServiceRow';
 
@@ -20,6 +22,18 @@ const TINTS: Record<string, [string, string, string]> = {
 export default function Provider() {
   const { slug = 'netflix' } = useParams();
   const service = SERVICES.find((s) => s.slug === slug) ?? SERVICES[0];
+  const brand = getBrand();
+  const path = `/browse/provider/${service.slug}`;
+  useSeo({
+    title: `${service.name} Movies & TV Shows – ${brand.name}`,
+    description: `Browse popular movies and TV shows streaming on ${service.name} via ${brand.name}. Filter by genre, rating, and release year.`,
+    path,
+    jsonLd: {
+      '@type': 'CollectionPage',
+      name: `${service.name} – ${brand.name}`,
+      url: `${brand.origin}${path}`,
+    },
+  });
   const logos = useServiceLogos();
   const [type, setType] = useState<MediaType>('movie');
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);

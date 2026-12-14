@@ -5,6 +5,8 @@ import { img, slugify, tmdb, type Media, type MediaType } from '../lib/tmdb';
 import { useAsync } from '../lib/hooks';
 import { actions, toItem } from '../lib/store';
 import { track } from '../lib/analytics';
+import { getBrand } from '../lib/brand';
+import { useSeo } from '../lib/seo';
 
 interface Video { key: string; site: string; type: string; name: string }
 interface Source { key: string; type: string; name: string; url: string }
@@ -82,6 +84,18 @@ export default function Watch({ type }: { type: MediaType }) {
   }, [menu]);
 
   const title = d ? d.title ?? d.name ?? '' : '';
+  const brand = getBrand();
+  const watchPath = type === 'movie' ? `/watch/movie/${id}` : `/watch/tv/${id}/${s}/${e}`;
+  useSeo({
+    title: title
+      ? `Watch ${title}${type === 'tv' ? ` S${s}E${e}` : ''} – ${brand.name}`
+      : `Watch – ${brand.name}`,
+    description: d?.overview
+      ? d.overview.slice(0, 155)
+      : `Stream ${title || 'movies and TV shows'} online in HD on ${brand.name}.`,
+    path: watchPath,
+    image: d?.backdrop_path ? img(d.backdrop_path, 'w1280') : d?.poster_path ? img(d.poster_path, 'w780') : undefined,
+  });
   const src = sources[srcIdx];
   const epCount = d?.seasons?.find((x) => x.season_number === s)?.episode_count ?? 0;
 

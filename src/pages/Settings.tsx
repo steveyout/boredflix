@@ -2,11 +2,20 @@ import { useEffect, useState } from 'react';
 import { LogIn } from 'lucide-react';
 import { setPalette } from '../lib/hooks';
 import { actions, useStore, type Settings as S } from '../lib/store';
+import { getBrand } from '../lib/brand';
+import { useSeo } from '../lib/seo';
 
 const TABS = ['Account', 'Appearance', 'Playback', 'Subtitles', 'Ads'] as const;
 type Tab = (typeof TABS)[number];
 
 export default function Settings() {
+  const brand = getBrand();
+  useSeo({
+    title: `Settings – ${brand.name}`,
+    description: `Customize appearance, playback, and subtitle preferences on ${brand.name}.`,
+    path: '/settings',
+    robots: 'noindex, nofollow',
+  });
   const [tab, setTab] = useState<Tab>('Appearance');
   const s = useStore((x) => x.settings);
   useEffect(() => setPalette(['#2a2f3a', '#161a22', '#1f2430']), []);

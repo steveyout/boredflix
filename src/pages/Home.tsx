@@ -4,11 +4,15 @@ import Hero from '../components/Hero';
 import ServiceRow from '../components/ServiceRow';
 import { LandscapeRow, PosterRow, Top10Row } from '../components/Rows';
 import { useStore } from '../lib/store';
+import { getBrand } from '../lib/brand';
+import { useSeo, websiteJsonLd } from '../lib/seo';
 import { ContinueRow } from './Library';
 
 const get = (p: string, params = {}) => tmdb<Paged<Media>>(p, params).then((r) => r.results);
 
 export default function Home() {
+  const brand = getBrand();
+  useSeo({ path: '/', jsonLd: websiteJsonLd(brand) });
   const hero = useAsync(() => get('/trending/all/day').then((r) => r.filter((m) => m.media_type !== 'person')), []);
   const top10 = useAsync(() => get('/trending/all/day', { page: 1 }).then((r) => r.filter((m) => m.media_type !== 'person' && m.poster_path)), []);
   const trMovies = useAsync(() => get('/trending/movie/week'), []);
@@ -22,6 +26,7 @@ export default function Home() {
 
   return (
     <>
+      <h1 className="sr-only">{brand.title}</h1>
       <Hero items={hero.data ?? []} />
       <ServiceRow />
       {hasProgress && <ContinueRow />}

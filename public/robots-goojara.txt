@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /library
+Disallow: /settings
+
+Sitemap: https://goojara.ink/sitemap.xml

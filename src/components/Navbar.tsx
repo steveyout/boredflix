@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Bookmark, Clapperboard, House, LogIn, MessageCircle, Search, Settings, Tv } from 'lucide-react';
+import { getBrand } from '../lib/brand';
 
 const LINKS = [
   { to: '/', label: 'Home', icon: House },
@@ -23,6 +24,7 @@ export default function Navbar({ scrollRef }: { scrollRef: RefObject<HTMLDivElem
   const [scrolled, setScrolled] = useState(false);
   const idx = activeIndex(pathname);
   const isDetail = /^\/(movie|tv)\//.test(pathname);
+  const brand = getBrand();
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -48,8 +50,8 @@ export default function Navbar({ scrollRef }: { scrollRef: RefObject<HTMLDivElem
                 <ArrowLeft className="h-5 w-5" />
               </button>
             )}
-            <Link to="/" aria-label="BoredFlix home" className="block">
-              <img src="/logo.svg" alt="BoredFlix" className="h-[42px] w-auto drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)] md:h-[50px]" />
+            <Link to="/" aria-label={`${brand.name} home`} className="block">
+              <img src="/logo.svg" alt={brand.name} className="h-[42px] w-auto drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)] md:h-[50px]" />
             </Link>
           </div>
 

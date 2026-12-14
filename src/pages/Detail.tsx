@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowDownUp, Check, ChevronDown, Clapperboard, Eye, EyeOff, Play, Plus, Search, Star, X } from 'lucide-react';
 import {
-  formatDate, img, logoFor, runtimeStr, tmdb, watchHref, type Media, type MediaType,
+  formatDate, img, logoFor, runtimeStr, slugify, tmdb, watchHref, type Media, type MediaType,
 } from '../lib/tmdb';
 import { paletteFromImage, setPalette, useAsync } from '../lib/hooks';
 import { actions, toItem, useStore } from '../lib/store';
+import { getBrand } from '../lib/brand';
+import { useSeo } from '../lib/seo';
 import { PosterRow, Scroller, SectionHeader } from '../components/Rows';
 import Dropdown from '../components/Dropdown';
 
@@ -70,6 +72,76 @@ export default function Detail({ type }: { type: MediaType }) {
     () => (d?.videos.results ?? []).filter((v) => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser')),
     [d],
   );
+
+  const brand = getBrand();
+  const dTitle = d ? d.title ?? d.name ?? '' : '';
+  const dYear = d ? (d.release_date || d.first_air_date || '').slice(0, 4) : '';
+  const dRuntime = d ? d.runtime ?? d.episode_run_time?.[0] : undefined;
+  const dDirector = d ? d.credits.crew.filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 2).join(', ') : '';
+  const dCreators = d ? d.created_by?.map((c) => c.name).join(', ') : '';
+  const dPath = d ? `/${type}/${d.id}/${slugify(dTitle)}` : `/${type}/${id}`;
+  const dImage = d?.backdrop_path ? img(d.backdrop_path, 'w1280') : d?.poster_path ? img(d.poster_path, 'w780') : undefined;
+  const faqItems = useMemo(
+    () => (d ? buildFaq(d, type, dTitle, dRuntime, dDirector || dCreators) : []),
+    [d, type, dTitle, dRuntime, dDirector, dCreators],
+  );
+  const detailJsonLd = useMemo(() => {
+    if (!d) return undefined;
+    const url = `${brand.origin}${dPath}`;
+    const mediaSchema: Record<string, unknown> = {
+      '@type': type === 'movie' ? 'Movie' : 'TVSeries',
+      name: dTitle,
+      url,
+      description: d.overview || undefined,
+      image: dImage,
+      datePublished: d.release_date || d.first_air_date || undefined,
+      genre: d.genres.map((g) => g.name),
+      ...(d.vote_count > 0
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: Number(d.vote_average.toFixed(1)),
+              bestRating: 10,
+              ratingCount: d.vote_count,
+            },
+          }
+        : {}),
+      ...(type === 'tv' && d.number_of_seasons ? { numberOfSeasons: d.number_of_seasons } : {}),
+    };
+    const breadcrumbSchema = {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: brand.name, item: `${brand.origin}/` },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: type === 'movie' ? 'Movies' : 'TV Series',
+          item: `${brand.origin}/browse/${type === 'movie' ? 'movies' : 'tv'}`,
+        },
+        { '@type': 'ListItem', position: 3, name: dTitle, item: url },
+      ],
+    };
+    const faqSchema = {
+      '@type': 'FAQPage',
+      mainEntity: faqItems.map(([q, a]) => ({
+        '@type': 'Question',
+        name: q,
+        acceptedAnswer: { '@type': 'Answer', text: a },
+      })),
+    };
+    return [mediaSchema, breadcrumbSchema, faqSchema];
+  }, [d, type, brand.origin, brand.name, dPath, dTitle, dImage, faqItems]);
+
+  useSeo({
+    title: dTitle ? `${dTitle}${dYear ? ` (${dYear})` : ''} – Watch Free on ${brand.name}` : undefined,
+    description: d?.overview
+      ? `${d.overview.slice(0, 152)}${d.overview.length > 152 ? '…' : ''}`
+      : undefined,
+    path: dPath,
+    image: dImage,
+    type: type === 'movie' ? 'video.movie' : 'video.tv_show',
+    jsonLd: detailJsonLd,
+  });
 
   if (!d) return <div className="h-[86vh]" />;
 
@@ -359,9 +431,9 @@ function SeasonPicker({ seasons, season, onChange }: { seasons: { season_number:
 }
 
 /* ---------------- FAQ ---------------- */
-function Faq({ d, type, title, runtime, director }: { d: Details; type: MediaType; title: string; runtime?: number; director?: string }) {
+function buildFaq(d: Details, type: MediaType, title: string, runtime?: number, director?: string): [string, string][] {
   const cast = d.credits.cast.slice(0, 4).map((c) => c.name).join(', ');
-  const qa: [string, string][] = [
+  return [
     [`What is ${title} about?`, d.overview || 'No synopsis is available yet.'],
     type === 'movie'
       ? [`When was ${title} released?`, `${title} was released on ${formatDate(d.release_date)}.`]
@@ -373,6 +445,10 @@ function Faq({ d, type, title, runtime, director }: { d: Details; type: MediaTyp
     [`Who ${type === 'movie' ? 'directed' : 'created'} ${title}?`, director ? `${title} was ${type === 'movie' ? 'directed' : 'created'} by ${director}.` : 'This information is not available.'],
     [`Is ${title} worth watching?`, `${title} holds an average rating of ${d.vote_average.toFixed(1)}/10 from ${d.vote_count.toLocaleString()} votes on TMDB.`],
   ];
+}
+
+function Faq({ d, type, title, runtime, director }: { d: Details; type: MediaType; title: string; runtime?: number; director?: string }) {
+  const qa = buildFaq(d, type, title, runtime, director);
   return (
     <section className="v3-gutter v3-faq mt-12" aria-labelledby="faq-h">
       <h2 id="faq-h" className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-white/60">
